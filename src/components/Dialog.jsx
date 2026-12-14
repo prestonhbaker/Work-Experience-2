@@ -5,14 +5,14 @@ export default function Dialog({ title, onClose, children, footer }) {
 
   useEffect(() => {
     function onKey(event) {
-      if (event.key === 'Escape') onClose()      
+      if (event.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKey)
-    const previous = document.body.style.overflow     
+    const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previous          
+      document.body.style.overflow = previous       
     }
   }, [onClose])
 
@@ -21,7 +21,7 @@ export default function Dialog({ title, onClose, children, footer }) {
     const first = panelRef.current && panelRef.current.querySelector('input, select, button')
     if (first) first.focus()
     return () => {
-      previous.focus()
+      if (previous) previous.focus()
     }
   }, [])
 
