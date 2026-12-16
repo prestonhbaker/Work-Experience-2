@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useMemo, useRef } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import client from '../api'
 import Sidebar from './Sidebar'
@@ -24,12 +24,26 @@ export default function DashboardLayout() {
   const [me, setMe] = useState(null)
   const [activeItem, setActiveItem] = useState(() => itemForPath(location.pathname))
   const [collapsed, setCollapsed] = useState(false)
+  const cacheRef = useRef(new Map())
 
   // Small wrapper so pages don't have to know which account is selected.
-  const api = {
-    get: (path) => client.get(withAccount(path, account)),
-    patch: (path, body) => client.patch(path, body),
-  }
+  const api = useMemo(() => ({
+    get: (path) => {
+      const url = withAccount(path, account)
+      if (!cacheRef.current.has(url)) {
+        const request = client.get(url).catch((err) => {
+          cacheRef.current.delete(url) // Don't cache failed requests
+          throw err
+        })
+        cacheRef.current.set(url, request)
+      }
+      return cacheRef.current.get(url)
+    },
+    patch: (path, body) => {
+      cacheRef.current.clear() // Clear cache when data is modified
+      return client.patch(path, body)
+    },
+  }), [account])
 
   useEffect(() => {
     let cancelled = false

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import _ from 'lodash'
 import Badge from '../components/Badge'
@@ -27,7 +27,7 @@ export default function CustomersPage() {
   const [sortKey, setSortKey] = useState('company')
   const [editing, setEditing] = useState(null)
 
-  async function load() {
+  const load = useCallback(async () => { 
     setLoading(true)
     setError(null)
     try {
@@ -38,15 +38,26 @@ export default function CustomersPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [api])
 
   useEffect(() => {
     load()
-  }, [api])
+  }, [load])
 
-  const visible = rows
-    .filter((row) => status === 'all' || row.status === status)
-    .sort(SORTERS[sortKey])
+  const visible = useMemo(() => {
+    return rows
+      .filter((row) => status === 'all' || row.status === status)
+      .sort(SORTERS[sortKey])
+    }, [rows, status, sortKey])
+
+  function handlePlanSaved(updatedCustomer) {
+    setRows((prevRows) =>
+      prevRows.map((row) =>
+        row.id === updatedCustomer.id ? { ...row, ...updatedCustomer } : row
+      )
+    )
+    setEditing(null)
+  }  
 
   return (
     <div className="page">
@@ -117,7 +128,7 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {editing && <PlanEditorDialog customer={editing} api={api} onClose={() => setEditing(null)} />}
+      {editing && <PlanEditorDialog customer={editing} api={api}  onClose={() => setEditing(null)} onSaved={handlePlanSaved} />}
     </div>
   )
 }
