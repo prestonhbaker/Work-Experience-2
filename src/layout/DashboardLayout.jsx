@@ -23,26 +23,12 @@ export default function DashboardLayout() {
   const [account, setAccount] = useState(DEFAULT_ACCOUNT)
   const [me, setMe] = useState(null)
   const [activeItem, setActiveItem] = useState(() => itemForPath(location.pathname))
-  const [collapsed, setCollapsed] = useState(false)
-  const cacheRef = useRef(new Map())
+  const [collapsed, setCollapsed] = useState(false)  
 
   // Small wrapper so pages don't have to know which account is selected.
   const api = useMemo(() => ({
-    get: (path) => {
-      const url = withAccount(path, account)
-      if (!cacheRef.current.has(url)) {
-        const request = client.get(url).catch((err) => {
-          cacheRef.current.delete(url) // Don't cache failed requests
-          throw err
-        })
-        cacheRef.current.set(url, request)
-      }
-      return cacheRef.current.get(url)
-    },
-    patch: (path, body) => {
-      cacheRef.current.clear() // Clear cache when data is modified
-      return client.patch(path, body)
-    },
+    get: (path) => client.get(withAccount(path, account)),    
+    patch: (path, body) => client.patch(path, body),
   }), [account])
 
   useEffect(() => {

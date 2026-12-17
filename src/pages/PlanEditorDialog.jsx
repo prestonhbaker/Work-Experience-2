@@ -25,7 +25,7 @@ export default function PlanEditorDialog({ customer, api, onClose, onSaved }) {
     setError(null)
     try {
       const updated = await api.patch(`/api/customers/${customer.id}`, { plan, seats: seatsNumber })
-      onSaved?.(updated && updated.id ? updated : { ...customer, plan })
+      onSaved?.(updated && updated.id ? updated : { ...customer, plan, seats: seatsNumber })
       onClose()
     } catch (err) {
       setError(err.message)
